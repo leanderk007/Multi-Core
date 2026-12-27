@@ -71,21 +71,21 @@ public final class FastNoise {
 
 		float[] values = buffer.values;
 		int index = 0;
-		for (int indexZ = 0; indexZ < sizeZ; indexZ++) {
-			double z = GradientNoise.wrap(volume.blockZ(indexZ) * xzScale) + offsetZ;
-			int floorZ = Mth.floor(z);
-			float z0 = (float)(z - floorZ);
-			float z1 = z0 - 1.0F;
-			float alphaZ = Mth.smoothstep(z0);
+		for (int indexX = 0; indexX < sizeX; indexX++) {
+			double x = GradientNoise.wrap(volume.blockX(indexX) * xzScale) + offsetX;
+			int floorX = Mth.floor(x);
+			float x0 = (float)(x - floorX);
+			float x1 = x0 - 1.0F;
+			float alphaX = Mth.smoothstep(x0);
+			int permX0 = perms[floorX & 0xFF];
+			int permX1 = perms[floorX + 1 & 0xFF];
 
-			for (int indexX = 0; indexX < sizeX; indexX++) {
-				double x = GradientNoise.wrap(volume.blockX(indexX) * xzScale) + offsetX;
-				int floorX = Mth.floor(x);
-				float x0 = (float)(x - floorX);
-				float x1 = x0 - 1.0F;
-				float alphaX = Mth.smoothstep(x0);
-				int permX0 = perms[floorX & 0xFF];
-				int permX1 = perms[floorX + 1 & 0xFF];
+			for (int indexZ = 0; indexZ < sizeZ; indexZ++) {
+				double z = GradientNoise.wrap(volume.blockZ(indexZ) * xzScale) + offsetZ;
+				int floorZ = Mth.floor(z);
+				float z0 = (float)(z - floorZ);
+				float z1 = z0 - 1.0F;
+				float alphaZ = Mth.smoothstep(z0);
 
 				int indexY = 0;
 				while (indexY < sizeY) {

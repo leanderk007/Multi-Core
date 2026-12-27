@@ -15,6 +15,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Aquifer;
+import net.minecraft.world.level.levelgen.NoiseColumn;
 import org.apache.commons.lang3.mutable.MutableDouble;
 import org.jspecify.annotations.Nullable;
 
@@ -25,7 +26,6 @@ import org.jspecify.annotations.Nullable;
 public final class FastAquifer {
 	private static final int CENTRES = 12;
 	private final Aquifer.NoiseBasedAquifer aquifer;
-	private final BlockState air = Blocks.AIR.defaultBlockState();
 	private final BlockState lava = Blocks.LAVA.defaultBlockState();
 	private final int[] indices = new int[CENTRES];
 	private final int[] centreY = new int[CENTRES];
@@ -73,8 +73,13 @@ public final class FastAquifer {
 		this.hasCentres = true;
 	}
 
-	/** Only for density <= 0. SharedConstants.DEBUG_DISABLE_FLUID_GENERATION must be off. */
+	/** SharedConstants.DEBUG_DISABLE_FLUID_GENERATION must be off. */
 	public @Nullable BlockState compute(final int blockX, final int blockY, final int blockZ, final double density) {
+		if (density > 0.0) {
+			this.aquifer.shouldScheduleFluidUpdate = false;
+			return NoiseColumn.SOLID;
+		}
+
 		if (blockX != this.blockX || blockZ != this.blockZ) {
 			this.blockX = blockX;
 			this.blockZ = blockZ;
@@ -83,7 +88,7 @@ public final class FastAquifer {
 
 		Aquifer.NoiseBasedAquifer aquifer = this.aquifer;
 		Aquifer.FluidStatus globalFluid = aquifer.globalFluidPicker.computeFluid(this.blockX, blockY, this.blockZ);
-		BlockState global = blockY < globalFluid.fluidLevel() ? globalFluid.fluidType() : this.air;
+		BlockState global = blockY < globalFluid.fluidLevel() ? globalFluid.fluidType() : NoiseColumn.AIR;
 		if (blockY > aquifer.skipSamplingAboveY) {
 			aquifer.shouldScheduleFluidUpdate = false;
 			return global;
@@ -117,7 +122,7 @@ public final class FastAquifer {
 		double flowing = Aquifer.NoiseBasedAquifer.FLOWING_UPDATE_SIMULARITY;
 		Aquifer.FluidStatus status1 = aquifer.getAquiferStatus(this.indices[closest1]);
 		double similarity12 = Aquifer.NoiseBasedAquifer.similarity(distance1, distance2);
-		BlockState fluid = blockY < status1.fluidLevel() ? status1.fluidType() : this.air;
+		BlockState fluid = blockY < status1.fluidLevel() ? status1.fluidType() : NoiseColumn.AIR;
 		if (similarity12 <= 0.0) {
 			aquifer.shouldScheduleFluidUpdate = similarity12 >= flowing && !same(status1, aquifer.getAquiferStatus(this.indices[closest2]));
 			return fluid;
@@ -134,7 +139,7 @@ public final class FastAquifer {
 		double barrier12 = similarity12 * aquifer.calculatePressure(this.blockX, blockY, this.blockZ, barrierNoise, status1, status2);
 		if (density + barrier12 > 0.0) {
 			aquifer.shouldScheduleFluidUpdate = false;
-			return null;
+			return NoiseColumn.SOLID;
 		}
 
 		int third = Integer.MAX_VALUE;
@@ -159,7 +164,7 @@ public final class FastAquifer {
 			double barrier13 = similarity12 * similarity13 * aquifer.calculatePressure(this.blockX, blockY, this.blockZ, barrierNoise, status1, status3);
 			if (density + barrier13 > 0.0) {
 				aquifer.shouldScheduleFluidUpdate = false;
-				return null;
+				return NoiseColumn.SOLID;
 			}
 		}
 
@@ -168,7 +173,7 @@ public final class FastAquifer {
 			double barrier23 = similarity12 * similarity23 * aquifer.calculatePressure(this.blockX, blockY, this.blockZ, barrierNoise, status2, status3);
 			if (density + barrier23 > 0.0) {
 				aquifer.shouldScheduleFluidUpdate = false;
-				return null;
+				return NoiseColumn.SOLID;
 			}
 		}
 

@@ -10,9 +10,9 @@
 
 package io.github.leanderk007.multicore.fast;
 
+import it.unimi.dsi.fastutil.objects.ReferenceSet;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
 import java.util.TreeSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.WorldGenRegion;
@@ -62,8 +62,7 @@ public final class FastOre {
 		this.rules = new RuleTest[targets.size()];
 		this.ores = new BlockState[targets.size()];
 		TreeSet<Integer> limits = new TreeSet<>();
-		// One bit of an int per target.
-		boolean supported = targets.size() <= Integer.SIZE;
+		boolean supported = true;
 		for (int i = 0; i < this.rules.length; i++) {
 			this.rules[i] = targets.get(i).target();
 			this.ores[i] = targets.get(i).state();
@@ -82,21 +81,21 @@ public final class FastOre {
 		} else if (type == HeightMatchTest.class) {
 			HeightMatchTest height = (HeightMatchTest)rule;
 			// No height is below the smallest int or above the largest one.
-			if (height.minInclusive != Integer.MIN_VALUE) {
-				heightLimits.add(height.minInclusive);
+			if (height.minInclusive() != Integer.MIN_VALUE) {
+				heightLimits.add(height.minInclusive());
 			}
 
-			if (height.maxInclusive != Integer.MAX_VALUE) {
-				heightLimits.add(height.maxInclusive + 1);
+			if (height.maxInclusive() != Integer.MAX_VALUE) {
+				heightLimits.add(height.maxInclusive() + 1);
 			}
 
 			return true;
 		} else if (type == NotRuleTest.class) {
-			return dependsOnStateAndHeight(((NotRuleTest)rule).rule, heightLimits);
+			return dependsOnStateAndHeight(((NotRuleTest)rule).rule(), heightLimits);
 		} else if (type == AnyOfRuleTest.class) {
-			return allDependOnStateAndHeight(((AnyOfRuleTest)rule).rules, heightLimits);
+			return allDependOnStateAndHeight(((AnyOfRuleTest)rule).rules(), heightLimits);
 		} else {
-			return type == AllOfRuleTest.class && allDependOnStateAndHeight(((AllOfRuleTest)rule).rules, heightLimits);
+			return type == AllOfRuleTest.class && allDependOnStateAndHeight(((AllOfRuleTest)rule).rules(), heightLimits);
 		}
 	}
 
@@ -126,14 +125,15 @@ public final class FastOre {
 		final double y0,
 		final double y1,
 		final int xStart,
-		final int yStart,
 		final int zStart,
-		final int sizeXZ,
-		final int sizeY
+		final int sizeXZ
 	) {
 		Vein vein = VEINS.get();
 		vein.createSpheres(this.size, random, x0, x1, z0, z1, y0, y1);
-		vein.open((WorldGenRegion)level, xStart, yStart, zStart, sizeXZ, sizeY);
+		if (!vein.createColumns((WorldGenRegion)level, xStart, zStart, sizeXZ)) {
+			return false;
+		}
+
 		try (vein) {
 			return vein.place(this, random);
 		}
@@ -148,7 +148,7 @@ public final class FastOre {
 		return range;
 	}
 
-	/** For each height range, one bit for each target that replaces this state. */
+	/** For each height range, the first target that replaces this state, or -1. */
 	private int[] matches(final BlockState state, final RandomSource random) {
 		@Nullable Matches[] table = this.matches;
 		int slot = System.identityHashCode(state) & table.length - 1;
@@ -168,20 +168,22 @@ public final class FastOre {
 
 	/** Reloading data packs gives each block a new set, so the same set means that the tags have not changed. */
 	@SuppressWarnings("deprecation")
-	private static @Nullable Set<TagKey<Block>> tags(final BlockState state) {
+	private static @Nullable ReferenceSet<TagKey<Block>> tags(final BlockState state) {
 		return state.getBlock().builtInRegistryHolder().tags;
 	}
 
 	private int[] addMatches(final BlockState state, final RandomSource random) {
 		// Read before the rules are asked: if the tags change in between, this result is not used again.
-		Set<TagKey<Block>> tags = tags(state);
+		ReferenceSet<TagKey<Block>> tags = tags(state);
 		int[] targets = new int[this.heightLimits.length + 1];
 		for (int range = 0; range < targets.length; range++) {
 			int y = range > 0 ? this.heightLimits[range - 1] : this.heightLimits.length > 0 ? this.heightLimits[0] - 1 : 0;
 			BlockPos pos = new BlockPos(0, y, 0);
+			targets[range] = -1;
 			for (int i = 0; i < this.rules.length; i++) {
 				if (this.rules[i].test(state, pos, random)) {
-					targets[range] |= 1 << i;
+					targets[range] = i;
+					break;
 				}
 			}
 		}
@@ -215,7 +217,7 @@ public final class FastOre {
 		table[slot] = entry;
 	}
 
-	private record Matches(BlockState state, @Nullable Set<TagKey<Block>> tags, int[] targets) {
+	private record Matches(BlockState state, @Nullable ReferenceSet<TagKey<Block>> tags, int[] targets) {
 	}
 
 	/** One vein: a row of spheres. Reused by the thread for its next vein. */
@@ -227,18 +229,17 @@ public final class FastOre {
 		private double[] centerZ = new double[64];
 		/** Negative for spheres inside of another one. */
 		private double[] radius = new double[64];
-		private double[] squaresY = new double[16];
-		private double[] squaresZ = new double[16];
 		private int xStart;
-		private int yStart;
 		private int zStart;
-		private int strideY;
-		private int strideZ;
-		/** One bit per block that was already tried. */
-		private long[] tested = new long[256];
+		private int sizeXZ;
+		/** For each column of blocks, the lowest and the highest one that any sphere touches. */
+		private int[] columnMinY = new int[1024];
+		private int[] columnMaxY = new int[1024];
+		private int minX;
+		private int maxX;
+		private int minZ;
+		private int maxZ;
 		private @Nullable WorldGenRegion region;
-		private int minBuildY;
-		private int maxBuildY;
 		private int regionMinSectionY;
 		private int regionSectionCount;
 		/** The sections around the vein that were used so far, like BulkSectionAccess. */
@@ -261,19 +262,19 @@ public final class FastOre {
 				this.radius = new double[size];
 			}
 
-			double[] centerX = this.centerX;
-			double[] centerY = this.centerY;
-			double[] centerZ = this.centerZ;
 			double[] radius = this.radius;
+			double maxRadius = 0.0;
 			for (int i = 0; i < size; i++) {
 				float step = (float)i / size;
-				centerX[i] = Mth.lerp(step, x0, x1);
-				centerY[i] = Mth.lerp(step, y0, y1);
-				centerZ[i] = Mth.lerp(step, z0, z1);
+				this.centerX[i] = Mth.lerp(step, x0, x1);
+				this.centerY[i] = Mth.lerp(step, y0, y1);
+				this.centerZ[i] = Mth.lerp(step, z0, z1);
 				double ss = random.nextDouble() * size / 16.0;
 				radius[i] = ((Mth.sin((float)Math.PI * step) + 1.0F) * ss + 1.0) / 2.0;
+				maxRadius = Math.max(maxRadius, radius[i]);
 			}
 
+			double stepDistance = Mth.length(x1 - x0, y1 - y0, z1 - z0) / size;
 			for (int i1 = 0; i1 < size - 1; i1++) {
 				if (radius[i1] <= 0.0) {
 					continue;
@@ -284,66 +285,120 @@ public final class FastOre {
 						continue;
 					}
 
-					double dx = centerX[i1] - centerX[i2];
-					double dy = centerY[i1] - centerY[i2];
-					double dz = centerZ[i1] - centerZ[i2];
+					double distance = (i2 - i1) * stepDistance;
 					double dr = radius[i1] - radius[i2];
-					if (dr * dr > dx * dx + dy * dy + dz * dz) {
-						if (dr > 0.0) {
-							radius[i2] = -1.0;
-						} else {
+					if (dr * dr > distance * distance) {
+						if (!(dr > 0.0)) {
 							radius[i1] = -1.0;
-							// The original goes on, but with a radius of -1 it can only remove this sphere again.
 							break;
 						}
+
+						radius[i2] = -1.0;
+					}
+
+					if (distance > maxRadius) {
+						break;
 					}
 				}
 			}
 		}
 
-		private void open(final WorldGenRegion region, final int xStart, final int yStart, final int zStart, final int sizeXZ, final int sizeY) {
-			this.xStart = xStart;
-			this.yStart = yStart;
-			this.zStart = zStart;
-			// One too small in the original, so that some different blocks have the same bit. This must stay.
-			this.strideY = sizeXZ;
-			this.strideZ = sizeXZ * sizeY;
-			int maxX = xStart;
-			int maxY = yStart;
-			int maxZ = zStart;
+		/** False if the vein touches no block of the world. */
+		private boolean createColumns(final WorldGenRegion region, final int xStart, final int zStart, final int sizeXZ) {
+			int columns = sizeXZ * sizeXZ;
+			if (this.columnMinY.length < columns) {
+				this.columnMinY = new int[columns];
+				this.columnMaxY = new int[columns];
+			}
+
+			int[] columnMinY = this.columnMinY;
+			int[] columnMaxY = this.columnMaxY;
+			Arrays.fill(columnMinY, 0, columns, Integer.MAX_VALUE);
+			Arrays.fill(columnMaxY, 0, columns, Integer.MIN_VALUE);
+			int gridMaxX = xStart + sizeXZ - 1;
+			int gridMaxZ = zStart + sizeXZ - 1;
+			int minBuildY = region.getMinY();
+			int maxBuildY = region.getMaxY();
+			int minX = Integer.MAX_VALUE;
+			int maxX = Integer.MIN_VALUE;
+			int minY = Integer.MAX_VALUE;
+			int maxY = Integer.MIN_VALUE;
+			int minZ = Integer.MAX_VALUE;
+			int maxZ = Integer.MIN_VALUE;
 			for (int i = 0; i < this.size; i++) {
 				double r = this.radius[i];
-				if (!(r < 0.0)) {
-					maxX = Math.max(maxX, Mth.floor(this.centerX[i] + r));
-					maxY = Math.max(maxY, Mth.floor(this.centerY[i] + r));
-					maxZ = Math.max(maxZ, Mth.floor(this.centerZ[i] + r));
+				if (r < 0.0) {
+					continue;
+				}
+
+				double square = r * r;
+				double xx = this.centerX[i];
+				double middleY = this.centerY[i] - 0.5;
+				double zz = this.centerZ[i];
+				int sphereMinX = Math.max(Mth.floor(xx - r), xStart);
+				int sphereMinZ = Math.max(Mth.floor(zz - r), zStart);
+				int sphereMaxX = Math.clamp(Mth.floor(xx + r), sphereMinX, gridMaxX);
+				int sphereMaxZ = Math.clamp(Mth.floor(zz + r), sphereMinZ, gridMaxZ);
+				for (int x = sphereMinX; x <= sphereMaxX; x++) {
+					double dx = x + 0.5 - xx;
+					double remainingX = square - dx * dx;
+					if (remainingX <= 0.0) {
+						continue;
+					}
+
+					int row = (x - xStart) * sizeXZ - zStart;
+					for (int z = sphereMinZ; z <= sphereMaxZ; z++) {
+						double dz = z + 0.5 - zz;
+						double remaining = remainingX - dz * dz;
+						if (remaining <= 0.0) {
+							continue;
+						}
+
+						double halfSpan = Math.sqrt(remaining);
+						int low = Math.max(Mth.floor(middleY - halfSpan) + 1, minBuildY);
+						int high = Math.min(Mth.ceil(middleY + halfSpan) - 1, maxBuildY);
+						if (low <= high) {
+							int index = row + z;
+							columnMinY[index] = Math.min(columnMinY[index], low);
+							columnMaxY[index] = Math.max(columnMaxY[index], high);
+							minX = Math.min(minX, x);
+							maxX = Math.max(maxX, x);
+							minY = Math.min(minY, low);
+							maxY = Math.max(maxY, high);
+							minZ = Math.min(minZ, z);
+							maxZ = Math.max(maxZ, z);
+						}
+					}
 				}
 			}
 
-			int testedWords = (maxX - xStart + (maxY - yStart) * this.strideY + (maxZ - zStart) * this.strideZ >> 6) + 1;
-			if (this.tested.length < testedWords) {
-				this.tested = new long[testedWords];
-			} else {
-				Arrays.fill(this.tested, 0, testedWords, 0L);
+			if (minY > maxY) {
+				return false;
 			}
 
+			this.xStart = xStart;
+			this.zStart = zStart;
+			this.sizeXZ = sizeXZ;
+			this.minX = minX;
+			this.maxX = maxX;
+			this.minZ = minZ;
+			this.maxZ = maxZ;
 			this.region = region;
-			this.minBuildY = region.getMinY();
-			this.maxBuildY = region.getMaxY();
 			this.regionMinSectionY = region.getMinSectionY();
 			this.regionSectionCount = region.getSectionsCount();
 			// With one block more on each side for the air check.
-			this.minSectionX = xStart - 1 >> 4;
-			this.minSectionY = yStart - 1 >> 4;
-			this.minSectionZ = zStart - 1 >> 4;
+			this.minSectionX = minX - 1 >> 4;
+			this.minSectionY = minY - 1 >> 4;
+			this.minSectionZ = minZ - 1 >> 4;
 			this.sectionsX = (maxX + 1 >> 4) - this.minSectionX + 1;
 			this.sectionsZ = (maxZ + 1 >> 4) - this.minSectionZ + 1;
 			this.sectionCount = this.sectionsX * this.sectionsZ * ((maxY + 1 >> 4) - this.minSectionY + 1);
+			// Always empty here: close() removes the sections.
 			if (this.sections.length < this.sectionCount) {
 				this.sections = new LevelChunkSection[this.sectionCount];
-			} else {
-				Arrays.fill(this.sections, 0, this.sectionCount, null);
 			}
+
+			return true;
 		}
 
 		@Override
@@ -361,88 +416,34 @@ public final class FastOre {
 		private boolean place(final FastOre ore, final RandomSource random) {
 			boolean placed = false;
 			WorldGenRegion region = this.region;
-			long[] tested = this.tested;
-			LevelChunkSection section = null;
-			int sectionX = 0;
-			int sectionY = 0;
-			int sectionZ = 0;
 			BlockState lastState = null;
 			int[] matches = null;
-			for (int i = 0; i < this.size; i++) {
-				double r = this.radius[i];
-				if (r < 0.0) {
-					continue;
-				}
-
-				double xx = this.centerX[i];
-				double yy = this.centerY[i];
-				double zz = this.centerZ[i];
-				int xMin = Math.max(Mth.floor(xx - r), this.xStart);
-				int yMin = Math.max(Mth.floor(yy - r), this.yStart);
-				int zMin = Math.max(Mth.floor(zz - r), this.zStart);
-				int xMax = Math.max(Mth.floor(xx + r), xMin);
-				int yMax = Math.max(Mth.floor(yy + r), yMin);
-				int zMax = Math.max(Mth.floor(zz + r), zMin);
-				yMin = Math.max(yMin, this.minBuildY);
-				yMax = Math.min(yMax, this.maxBuildY);
-				double[] squaresY = this.squaresY = squares(this.squaresY, yMin, yMax, yy, r);
-				double[] squaresZ = this.squaresZ = squares(this.squaresZ, zMin, zMax, zz, r);
-				for (int x = xMin; x <= xMax; x++) {
-					double xd = (x + 0.5 - xx) / r;
-					double squareX = xd * xd;
-					if (!(squareX < 1.0)) {
+			for (int x = this.minX; x <= this.maxX; x++) {
+				int row = (x - this.xStart) * this.sizeXZ - this.zStart;
+				for (int z = this.minZ; z <= this.maxZ; z++) {
+					int minY = this.columnMinY[row + z];
+					// The answer is the same for all heights, see supports().
+					if (minY == Integer.MAX_VALUE || !region.ensureCanWrite(this.pos.set(x, minY, z))) {
 						continue;
 					}
 
-					for (int y = yMin; y <= yMax; y++) {
-						double squareXY = squareX + squaresY[y - yMin];
-						if (!(squareXY < 1.0)) {
-							continue;
+					int maxY = this.columnMaxY[row + z];
+					LevelChunkSection section = this.section(x >> 4, minY >> 4, z >> 4);
+					for (int y = minY; y <= maxY; y++) {
+						if ((y & 15) == 0) {
+							section = this.section(x >> 4, y >> 4, z >> 4);
 						}
 
-						int heightRange = ore.heightRange(y);
-						int rowIndex = x - this.xStart + (y - this.yStart) * this.strideY;
-						for (int z = zMin; z <= zMax; z++) {
-							if (!(squareXY + squaresZ[z - zMin] < 1.0)) {
-								continue;
-							}
+						BlockState state = section.getBlockState(x & 15, y & 15, z & 15);
+						if (state != lastState) {
+							matches = ore.matches(state, random);
+							lastState = state;
+						}
 
-							int index = rowIndex + (z - this.zStart) * this.strideZ;
-							long bit = 1L << index;
-							if ((tested[index >> 6] & bit) != 0L) {
-								continue;
-							}
-
-							tested[index >> 6] |= bit;
-							if (section == null || sectionZ != z >> 4 || sectionY != y >> 4 || sectionX != x >> 4) {
-								// The answer is the same for the whole chunk. Refused blocks ask each time, because that is logged.
-								if (!region.ensureCanWrite(this.pos.set(x, y, z))) {
-									continue;
-								}
-
-								sectionX = x >> 4;
-								sectionY = y >> 4;
-								sectionZ = z >> 4;
-								section = this.section(sectionX, sectionY, sectionZ);
-								if (section == null) {
-									continue;
-								}
-							}
-
-							BlockState state = section.getBlockState(x & 15, y & 15, z & 15);
-							if (state != lastState) {
-								matches = ore.matches(state, random);
-								lastState = state;
-							}
-
-							// Targets in their order. If one fails the air check, the next one that matches gets its own try.
-							for (int targets = matches[heightRange]; targets != 0; targets &= targets - 1) {
-								if (skipAirCheck(random, ore.discardChance) || !this.isNextToAir(x, y, z)) {
-									section.setBlockState(x & 15, y & 15, z & 15, ore.ores[Integer.numberOfTrailingZeros(targets)], false);
-									placed = true;
-									break;
-								}
-							}
+						int target = matches[ore.heightRange(y)];
+						if (target >= 0 && (skipAirCheck(random, ore.discardChance) || !this.isNextToAir(x, y, z))) {
+							section.setBlockState(x & 15, y & 15, z & 15, ore.ores[target], false);
+							placed = true;
 						}
 					}
 				}
@@ -450,18 +451,6 @@ public final class FastOre {
 
 			return placed;
 		}
-
-		/** The square of the distance from the center in one direction, relative to the radius. */
-		private static double[] squares(final double[] reuse, final int min, final int max, final double center, final double radius) {
-			double[] squares = reuse.length > max - min ? reuse : new double[max - min + 1];
-			for (int i = min; i <= max; i++) {
-				double distance = (i + 0.5 - center) / radius;
-				squares[i - min] = distance * distance;
-			}
-
-			return squares;
-		}
-
 		private static boolean skipAirCheck(final RandomSource random, final float discardChance) {
 			if (discardChance <= 0.0F) {
 				return true;

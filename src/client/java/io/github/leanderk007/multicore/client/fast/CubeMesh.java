@@ -191,9 +191,9 @@ public final class CubeMesh {
 			}
 
 			MemoryUtil.memPutLong(at, pair(Float.floatToRawIntBits(newX), Float.floatToRawIntBits(newY)));
-			MemoryUtil.memPutLong(at + 8L, pair(Float.floatToRawIntBits(newZ), ARGB.toABGR(instance.getColor(vertex))));
-			// Here u is in the upper half, in the buffer it comes first.
-			MemoryUtil.memPutLong(at + 16L, Long.rotateLeft(quad.packedUV(vertex), 32));
+			MemoryUtil.memPutLong(at + 8L, pair(Float.floatToRawIntBits(newZ), ARGB.toABGR(ARGB.scaleRGB(instance.getColor(), instance.getBrightness(vertex)))));
+			// With u in the lower half, as in the buffer.
+			MemoryUtil.memPutLong(at + 16L, quad.packedUV(vertex));
 			MemoryUtil.memPutLong(at + 24L, pair(overlay, instance.getLightCoordsWithEmission(vertex, emission)));
 			MemoryUtil.memPutInt(at + 32L, normal);
 			at += VERTEX_SIZE;

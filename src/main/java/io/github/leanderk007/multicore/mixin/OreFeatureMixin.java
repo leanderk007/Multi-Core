@@ -29,9 +29,9 @@ abstract class OreFeatureMixin {
 	@WrapMethod(method = "doPlace")
 	private boolean multicore$fastPlace(
 		final WorldGenLevel level, final RandomSource random, final double x0, final double x1, final double z0, final double z1, final double y0,
-		final double y1, final int xStart, final int yStart, final int zStart, final int sizeXZ, final int sizeY, final Operation<Boolean> original
+		final double y1, final int xStart, final int zStart, final int sizeXZ, final Operation<Boolean> original
 	) {
-		// Subclasses from other mods can have their own canPlaceOre.
+		// Subclasses from other mods can have their own checkAirExposure.
 		if (FastTerrain.isEnabled() && ((Object)this).getClass() == OreFeature.class) {
 			FastOre ore = this.multicore$fastOre;
 			if (ore == null) {
@@ -40,10 +40,10 @@ abstract class OreFeatureMixin {
 			}
 
 			if (ore.supports(level)) {
-				return ore.place(level, random, x0, x1, z0, z1, y0, y1, xStart, yStart, zStart, sizeXZ, sizeY);
+				return ore.place(level, random, x0, x1, z0, z1, y0, y1, xStart, zStart, sizeXZ);
 			}
 		}
 
-		return original.call(level, random, x0, x1, z0, z1, y0, y1, xStart, yStart, zStart, sizeXZ, sizeY);
+		return original.call(level, random, x0, x1, z0, z1, y0, y1, xStart, zStart, sizeXZ);
 	}
 }

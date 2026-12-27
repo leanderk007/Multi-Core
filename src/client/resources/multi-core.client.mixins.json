@@ -6,13 +6,11 @@
 		"BlockStateCacheMixin",
 		"BufferBuilderMixin",
 		"ClientPacketListenerMixin",
-		"ItemFeatureRendererMixin",
 		"LoadingOverlayMixin",
 		"MainMixin",
 		"ModelPartCubeMixin",
 		"OptionsMixin",
-		"OptionsScreenMixin",
-		"RenderTypeGroupMixin"
+		"OptionsScreenMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

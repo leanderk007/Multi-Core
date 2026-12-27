@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.DoubleSupplier;
-import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.resources.Identifier;
@@ -53,7 +52,7 @@ import org.jspecify.annotations.Nullable;
  * a whole range of heights at once: deep below the surface only few are left, often none. So the rules are
  * shortened for each range of heights, once for blocks above the preliminary surface and once for those below it.
  */
-final class SurfaceRules {
+public final class SurfaceRules implements RuleEvaluator {
 	private static final int UNKNOWN = -1;
 	private static final int FALSE = 0;
 	private static final int TRUE = 1;
@@ -73,17 +72,17 @@ final class SurfaceRules {
 	private final Rule[] above;
 	private final Rule[] below;
 
-	SurfaceRules(final MaterialRule rule, final MaterialRuleContext context, final @Nullable Set<Holder<Biome>> possibleBiomes, final int minY, final int maxY) {
+	public SurfaceRules(final MaterialRule rule, final MaterialRuleContext context) {
 		this.context = context;
-		this.possibleBiomes = possibleBiomes;
-		this.minY = minY;
-		this.maxY = maxY;
+		this.possibleBiomes = context.possibleBiomes();
+		this.minY = context.expectedVolume.minBlockY();
+		this.maxY = context.expectedVolume.maxBlockY();
 		this.all = this.compile(rule);
-		this.rangeStarts.add(minY);
-		this.starts = this.rangeStarts.stream().filter(y -> y >= minY && y <= maxY).limit(Byte.MAX_VALUE).mapToInt(y -> y).toArray();
-		this.rangeOfY = new byte[maxY - minY + 1];
+		this.rangeStarts.add(this.minY);
+		this.starts = this.rangeStarts.stream().filter(y -> y >= this.minY && y <= this.maxY).limit(Byte.MAX_VALUE).mapToInt(y -> y).toArray();
+		this.rangeOfY = new byte[this.maxY - this.minY + 1];
 		for (int range = 0; range < this.starts.length; range++) {
-			Arrays.fill(this.rangeOfY, this.starts[range] - minY, this.rangeOfY.length, (byte)range);
+			Arrays.fill(this.rangeOfY, this.starts[range] - this.minY, this.rangeOfY.length, (byte)range);
 		}
 
 		this.above = new Rule[this.starts.length];
@@ -92,12 +91,20 @@ final class SurfaceRules {
 		Arrays.fill(this.below, NOT_SIMPLIFIED);
 	}
 
-	boolean usesPreliminarySurface() {
-		return this.usesPreliminarySurface;
+	/** For the block that the context is at. Null: no rule applies, the block stays empty. */
+	@Override
+	public @Nullable BlockState tryApply(final int blockX, final int blockY, final int blockZ) {
+		// The columns of eroded badlands can be higher than the volume.
+		if (blockY < this.minY || blockY > this.maxY) {
+			return this.all.apply();
+		}
+
+		Rule rule = this.at(blockY, !this.usesPreliminarySurface || blockY >= this.context.getMinSurfaceLevel());
+		return rule == null ? null : rule.apply();
 	}
 
-	/** The rules that are left at this height. Null: none, the block stays as it is. */
-	@Nullable Rule at(final int y, final boolean abovePreliminarySurface) {
+	/** The rules that are left at this height, or null. */
+	private @Nullable Rule at(final int y, final boolean abovePreliminarySurface) {
 		int range = this.rangeOfY[y - this.minY];
 		Rule[] rules = abovePreliminarySurface ? this.above : this.below;
 		Rule rule = rules[range];
@@ -110,11 +117,6 @@ final class SurfaceRules {
 		return rule;
 	}
 
-	/** The lowest height with the same rules as this one. */
-	int rangeStart(final int y) {
-		return this.starts[this.rangeOfY[y - this.minY]];
-	}
-
 	private record Range(int minY, int maxY, boolean abovePreliminarySurface) {
 	}
 
@@ -124,7 +126,7 @@ final class SurfaceRules {
 			case BlockRule block -> new Fixed(block.resultState());
 			case SequenceRule sequence -> new Sequence(sequence.sequence().stream().map(this::compile).toArray(Rule[]::new));
 			case ConditionRule condition -> new If(this.compile(condition.ifTrue()), this.compile(condition.thenRun()));
-			case OreVeinRule vein when !SharedConstants.DEBUG_DISABLE_ORE_VEINS && !SharedConstants.DEBUG_ORE_VEINS -> new Vein(vein);
+			case OreVeinRule vein -> new Vein(vein);
 			default -> new Original(rule.compile(this.context));
 		};
 	}
@@ -147,7 +149,7 @@ final class SurfaceRules {
 		};
 	}
 
-	abstract static class Rule {
+	private abstract static class Rule {
 		/** Null: this rule does not apply to the current block. */
 		abstract @Nullable BlockState apply();
 
@@ -159,21 +161,11 @@ final class SurfaceRules {
 		}
 	}
 
-	static final class Fixed extends Rule {
+	private static final class Fixed extends Rule {
 		final @Nullable BlockState state;
-		private int id = -1;
 
 		Fixed(final @Nullable BlockState state) {
 			this.state = state;
-		}
-
-		/** Rules and chunk states both last for one chunk, so the id stays the same. */
-		char id(final ChunkStates chunkStates) {
-			if (this.id == -1) {
-				this.id = chunkStates.id(this.state);
-			}
-
-			return (char)this.id;
 		}
 
 		@Override

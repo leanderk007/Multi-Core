@@ -17,7 +17,7 @@ import io.github.leanderk007.multicore.fast.FastTerrain;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
-import net.minecraft.world.level.biome.BiomeResolver;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -26,7 +26,7 @@ import org.spongepowered.asm.mixin.Shadow;
 abstract class BiomeManagerMixin {
 	@Shadow
 	@Final
-	private BiomeResolver noiseBiomeSource;
+	private NoiseBiomeResolver noiseBiomeSource;
 	@Shadow
 	@Final
 	private long biomeZoomSeed;

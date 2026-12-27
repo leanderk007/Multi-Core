@@ -14,7 +14,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import java.util.function.Predicate;
 import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -28,6 +28,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
@@ -41,24 +42,24 @@ abstract class StructureMixin {
 	public abstract StructureType<?> type();
 
 	@WrapMethod(method = "generate")
-	private StructureStart multicore$oneOfEachType(
-		final Holder<Structure> selected, final ResourceKey<Level> dimension, final RegistryAccess registryAccess, final ChunkGenerator chunkGenerator,
+	private @Nullable StructureStart multicore$oneOfEachType(
+		final Holder<Structure> selected, final ResourceKey<Level> dimension, final HolderGetter.Provider registryAccess, final ChunkGenerator chunkGenerator,
 		final BiomeSource biomeSource, final Climate.Sampler climateSampler, final RandomState randomState,
-		final StructureTemplateManager structureTemplateManager, final long seed, final ChunkPos sourceChunkPos, final int references,
+		final StructureTemplateManager structureTemplateManager, final long seed, final ChunkPos sourceChunkPos,
 		final LevelHeightAccessor heightAccessor, final Predicate<Holder<Biome>> validBiome, final Operation<StructureStart> original
 	) {
 		StructureType<?> type = this.type();
 		if (type == StructureType.JIGSAW) {
 			return original.call(
 				selected, dimension, registryAccess, chunkGenerator, biomeSource, climateSampler, randomState, structureTemplateManager, seed,
-				sourceChunkPos, references, heightAccessor, validBiome
+				sourceChunkPos, heightAccessor, validBiome
 			);
 		}
 
 		synchronized (type) {
 			return original.call(
 				selected, dimension, registryAccess, chunkGenerator, biomeSource, climateSampler, randomState, structureTemplateManager, seed,
-				sourceChunkPos, references, heightAccessor, validBiome
+				sourceChunkPos, heightAccessor, validBiome
 			);
 		}
 	}

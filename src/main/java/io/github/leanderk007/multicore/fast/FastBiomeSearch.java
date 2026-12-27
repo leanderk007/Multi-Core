@@ -43,7 +43,7 @@ public final class FastBiomeSearch<T> {
 	}
 
 	private static final class Node<T> {
-		/** Minimum and maximum of each dimension. */
+		/** The first and the last value inside of each dimension. */
 		private final long[] bounds = new long[DIMENSIONS * 2];
 		private final @Nullable T value;
 		private final Node<T> @Nullable [] children;
@@ -54,7 +54,7 @@ public final class FastBiomeSearch<T> {
 		private Node(final Climate.RTree.Node<T> original) {
 			for (int i = 0; i < DIMENSIONS; i++) {
 				this.bounds[i * 2] = original.parameterSpace[i].min();
-				this.bounds[i * 2 + 1] = original.parameterSpace[i].max();
+				this.bounds[i * 2 + 1] = original.parameterSpace[i].max() - 1L;
 			}
 
 			if (original instanceof Climate.RTree.SubTree<T> tree) {

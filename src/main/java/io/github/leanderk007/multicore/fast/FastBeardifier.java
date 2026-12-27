@@ -49,10 +49,10 @@ public final class FastBeardifier {
 		int[] pieceDz = new int[allPieces.length];
 		JigsawJunction[] nearJunctions = new JigsawJunction[allJunctions.length];
 
-		for (int z = minZ; z <= maxZ; z++) {
-			int blockZ = volume.blockZ(z);
-			for (int x = minX; x <= maxX; x++) {
-				int blockX = volume.blockX(x);
+		for (int x = minX; x <= maxX; x++) {
+			int blockX = volume.blockX(x);
+			for (int z = minZ; z <= maxZ; z++) {
+				int blockZ = volume.blockZ(z);
 				int pieceCount = 0;
 				// In their original order: the order in which floats are added changes the result.
 				for (Beardifier.Rigid piece : allPieces) {

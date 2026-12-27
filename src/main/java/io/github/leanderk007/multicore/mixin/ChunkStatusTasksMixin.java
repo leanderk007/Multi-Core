@@ -28,17 +28,6 @@ import org.spongepowered.asm.mixin.Mixin;
  */
 @Mixin(ChunkStatusTasks.class)
 abstract class ChunkStatusTasksMixin {
-	/** In vanilla on the thread that starts all other steps, so that nothing new starts while it lays out a village. */
-	@WrapMethod(method = "generateStructureStarts")
-	private static CompletableFuture<ChunkAccess> multicore$structureStarts(
-		final WorldGenContext context, final ChunkStep step, final StaticCache2D<GenerationChunkHolder> chunks, final ChunkAccess chunk,
-		final Operation<CompletableFuture<ChunkAccess>> original
-	) {
-		// Not safe for several threads, and normally done long before.
-		context.level().getChunkSource().getGeneratorState().ensureStructuresGenerated();
-		return ParallelWorldgen.run(context.level(), chunk.getPos(), 0, () -> original.call(context, step, chunks, chunk));
-	}
-
 	@WrapMethod(method = "generateFeatures")
 	private static CompletableFuture<ChunkAccess> multicore$features(
 		final WorldGenContext context, final ChunkStep step, final StaticCache2D<GenerationChunkHolder> chunks, final ChunkAccess chunk,
