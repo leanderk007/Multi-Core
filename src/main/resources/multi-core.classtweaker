@@ -1,0 +1,78 @@
+classTweaker	v1	official
+# Copyright (c) 2026 Leander Kioutsoukis
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# Terrain filling
+accessible	class	net/minecraft/world/level/chunk/PalettedContainer$Data
+accessible	method	net/minecraft/world/level/chunk/PalettedContainer$Data	<init>	(Lnet/minecraft/world/level/chunk/Configuration;Lnet/minecraft/util/BitStorage;Lnet/minecraft/world/level/chunk/Palette;)V
+accessible	field	net/minecraft/world/level/chunk/PalettedContainer	data	Lnet/minecraft/world/level/chunk/PalettedContainer$Data;
+accessible	field	net/minecraft/world/level/chunk/PalettedContainer	strategy	Lnet/minecraft/world/level/chunk/Strategy;
+accessible	method	net/minecraft/world/level/chunk/Strategy	getConfigurationForBitCount	(I)Lnet/minecraft/world/level/chunk/Configuration;
+accessible	field	net/minecraft/world/level/chunk/LevelChunkSection	nonEmptyBlockCount	S
+accessible	field	net/minecraft/world/level/chunk/LevelChunkSection	fluidCount	S
+accessible	field	net/minecraft/world/level/chunk/LevelChunkSection	tickingBlockCount	S
+accessible	field	net/minecraft/world/level/chunk/LevelChunkSection	tickingFluidCount	S
+
+# Aquifer
+accessible	field	net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer	positionalRandomFactory	Lnet/minecraft/world/level/levelgen/PositionalRandomFactory;
+accessible	field	net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer	aquiferLocationCache	[J
+accessible	field	net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer	globalFluidPicker	Lnet/minecraft/world/level/levelgen/Aquifer$FluidPicker;
+accessible	field	net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer	skipSamplingAboveY	I
+accessible	field	net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer	shouldScheduleFluidUpdate	Z
+accessible	method	net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer	getIndex	(III)I
+accessible	method	net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer	getAquiferStatus	(I)Lnet/minecraft/world/level/levelgen/Aquifer$FluidStatus;
+accessible	method	net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer	calculatePressure	(IIILorg/apache/commons/lang3/mutable/MutableDouble;Lnet/minecraft/world/level/levelgen/Aquifer$FluidStatus;Lnet/minecraft/world/level/levelgen/Aquifer$FluidStatus;)D
+accessible	method	net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer	similarity	(II)D
+accessible	field	net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer	FLOWING_UPDATE_SIMULARITY	D
+
+# Surface rules
+accessible	method	net/minecraft/world/level/levelgen/material/MaterialRuleContext	<init>	(Lnet/minecraft/world/level/levelgen/material/MaterialSystem;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/levelgen/densityfunction/DensityVolume;Lnet/minecraft/world/level/levelgen/densityfunction/DensitySamplerSet;Ljava/util/function/Function;Lnet/minecraft/world/level/levelgen/WorldGenerationContext;Ljava/util/Set;)V
+accessible	method	net/minecraft/world/level/levelgen/material/MaterialRuleContext	updateXZ	(IIII)V
+accessible	method	net/minecraft/world/level/levelgen/material/MaterialRuleContext	updateY	(IIII)V
+accessible	field	net/minecraft/world/level/levelgen/material/MaterialRuleContext	expectedVolume	Lnet/minecraft/world/level/levelgen/densityfunction/DensityVolume;
+accessible	field	net/minecraft/world/level/levelgen/material/MaterialRuleContext	densitySamplers	Lnet/minecraft/world/level/levelgen/densityfunction/DensitySamplerSet;
+accessible	method	net/minecraft/world/level/levelgen/material/MaterialSystem	erodedBadlandsExtension	(Lnet/minecraft/world/level/chunk/BlockColumn;IIILnet/minecraft/world/level/LevelHeightAccessor;)V
+accessible	method	net/minecraft/world/level/levelgen/material/MaterialSystem	frozenOceanExtension	(ILnet/minecraft/world/level/biome/Biome;Lnet/minecraft/world/level/chunk/BlockColumn;Lnet/minecraft/core/BlockPos$MutableBlockPos;III)V
+accessible	method	net/minecraft/world/level/levelgen/material/MaterialSystem	getSurfaceGradientX	(Lnet/minecraft/world/level/chunk/ChunkAccess;II)I
+accessible	method	net/minecraft/world/level/levelgen/material/MaterialSystem	getSurfaceGradientZ	(Lnet/minecraft/world/level/chunk/ChunkAccess;II)I
+
+# Densities and noise
+accessible	field	net/minecraft/world/level/levelgen/densityfunction/DensityBuffer	values	[F
+accessible	field	net/minecraft/world/level/levelgen/densityfunction/DensityBuffer	size	I
+accessible	class	net/minecraft/world/level/levelgen/densityfunction/SamplerContext$CacheCell
+accessible	field	net/minecraft/world/level/levelgen/densityfunction/SamplerContext$CacheCell	buffer	Lnet/minecraft/world/level/levelgen/densityfunction/ScopedDensityBuffer;
+accessible	field	net/minecraft/world/level/levelgen/densityfunction/SamplerContext	cacheCells	[Lnet/minecraft/world/level/levelgen/densityfunction/SamplerContext$CacheCell;
+accessible	method	net/minecraft/world/level/levelgen/synth/GradientNoise	wrap	(D)D
+accessible	method	net/minecraft/world/level/levelgen/Beardifier	getBuryContribution	(FFF)F
+accessible	method	net/minecraft/world/level/levelgen/Beardifier	getBeardContribution	(IIII)F
+
+# Biome search
+accessible	class	net/minecraft/world/level/biome/Climate$RTree
+accessible	class	net/minecraft/world/level/biome/Climate$RTree$Node
+accessible	class	net/minecraft/world/level/biome/Climate$RTree$Leaf
+accessible	class	net/minecraft/world/level/biome/Climate$RTree$SubTree
+accessible	field	net/minecraft/world/level/biome/Climate$RTree	root	Lnet/minecraft/world/level/biome/Climate$RTree$Node;
+accessible	field	net/minecraft/world/level/biome/Climate$RTree$Node	parameterSpace	[Lnet/minecraft/world/level/biome/Climate$Parameter;
+accessible	field	net/minecraft/world/level/biome/Climate$RTree$Leaf	value	Ljava/lang/Object;
+accessible	field	net/minecraft/world/level/biome/Climate$RTree$SubTree	children	[Lnet/minecraft/world/level/biome/Climate$RTree$Node;
+
+# Ores
+accessible	field	net/minecraft/server/level/WorldGenRegion	center	Lnet/minecraft/world/level/chunk/ChunkAccess;
+accessible	field	net/minecraft/core/Holder$Reference	tags	Ljava/util/Set;
+accessible	field	net/minecraft/world/level/levelgen/structure/templatesystem/AnyOfRuleTest	rules	Ljava/util/List;
+accessible	field	net/minecraft/world/level/levelgen/structure/templatesystem/AllOfRuleTest	rules	Ljava/util/List;
+accessible	field	net/minecraft/world/level/levelgen/structure/templatesystem/NotRuleTest	rule	Lnet/minecraft/world/level/levelgen/structure/templatesystem/RuleTest;
+accessible	field	net/minecraft/world/level/levelgen/structure/templatesystem/HeightMatchTest	minInclusive	I
+accessible	field	net/minecraft/world/level/levelgen/structure/templatesystem/HeightMatchTest	maxInclusive	I
+accessible	field	net/minecraft/world/phys/shapes/VoxelShape	shape	Lnet/minecraft/world/phys/shapes/DiscreteVoxelShape;
+
+# Entity search
+accessible	field	net/minecraft/world/level/entity/LevelEntityGetterAdapter	sectionStorage	Lnet/minecraft/world/level/entity/EntitySectionStorage;
+
+# Hand-over of chunks
+accessible	field	net/minecraft/server/network/ServerCommonPacketListenerImpl	connection	Lnet/minecraft/network/Connection;

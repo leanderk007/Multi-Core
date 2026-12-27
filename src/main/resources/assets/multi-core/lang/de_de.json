@@ -1,0 +1,19 @@
+{
+	"multi-core.options.button": "CPU-Kerne ...",
+	"multi-core.options.title": "CPU-Kern-Einstellungen",
+	"multi-core.options.mode": "Modus",
+	"multi-core.options.mode.auto": "Automatisch",
+	"multi-core.options.mode.auto.tooltip": "Wählt die Anzahl der Kerne während des Spielens: so viele wie sinnvoll, und weniger, solange andere Programme sie brauchen. Bleibt immer zwischen den beiden Grenzen unten.",
+	"multi-core.options.mode.manual": "Manuell",
+	"multi-core.options.mode.manual.tooltip": "Verwendet immer die Anzahl Kerne, die du unten einstellst.",
+	"multi-core.options.mode.default": "Standard",
+	"multi-core.options.mode.default.tooltip": "Wie Minecraft ohne Multi-Core: keine Begrenzung der Kerne und die ursprüngliche, langsamere Welterzeugung.\n\nEine bereits geöffnete Welt sollte nach dem Wechsel von oder zu Standard neu geöffnet werden.",
+	"multi-core.options.cores": "CPU-Kerne",
+	"multi-core.options.cores.value": "%s von %s",
+	"multi-core.options.cores.all": "Alle (%s)",
+	"multi-core.options.cores.tooltip": "Wie viele logische CPU-Kerne Minecraft im Modus Manuell verwenden darf. Eine CPU mit 8 Kernen und 16 Threads zählt als 16.\n\nWirkt sofort. Mehr Kerne beschleunigen vor allem die Welterzeugung und das Laden von Chunks. Bei sehr niedrigen Werten ruckelt das Spiel.",
+	"multi-core.options.autoMin": "Mindestens",
+	"multi-core.options.autoMin.tooltip": "Automatisch verwendet nie weniger Kerne als hier eingestellt, auch wenn andere Programme viel zu tun haben.",
+	"multi-core.options.autoMax": "Höchstens",
+	"multi-core.options.autoMax.tooltip": "Automatisch verwendet nie mehr Kerne als hier eingestellt."
+}

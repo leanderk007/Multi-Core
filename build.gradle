@@ -1,0 +1,65 @@
+/*
+ * Copyright (c) 2026 Leander Kioutsoukis
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ *
+ * SPDX-License-Identifier: MPL-2.0
+ */
+
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+loom {
+	splitEnvironmentSourceSets()
+	accessWidenerPath = file('src/main/resources/multi-core.classtweaker')
+
+	mods {
+		'multi-core' {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// The only parts of Fabric API that the mod needs. They are inside the jar, so that nothing else has to be installed.
+	['fabric-api-base', 'fabric-lifecycle-events-v1', 'fabric-resource-loader-v1'].each {
+		include fabricApi.module(it, project.fabric_api_version)
+	}
+}
+
+processResources {
+	def version = project.version
+	inputs.property 'version', version
+	filesMatching('fabric.mod.json') {
+		expand 'version': version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = 'UTF-8'
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	from('LICENSE') {
+		rename { "${it}_multi-core" }
+	}
+}
+
+// Tests and measurements, which are not part of the published source.
+if (file('private/tests.gradle').exists()) {
+	apply from: 'private/tests.gradle'
+}

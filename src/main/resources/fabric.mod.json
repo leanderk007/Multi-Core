@@ -1,0 +1,38 @@
+{
+	"schemaVersion": 1,
+	"id": "multi-core",
+	"version": "${version}",
+	"name": "Multi-Core",
+	"description": "Loads and generates worlds faster, starts faster, handles many mobs and items with less work, fits more chunks into the same memory, and adds a setting for how many CPU cores Minecraft may use (Options > CPU Cores).",
+	"authors": [
+		"Leander Kioutsoukis"
+	],
+	"contributors": [
+		"Claude (AI assistant by Anthropic)"
+	],
+	"license": "MPL-2.0",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"io.github.leanderk007.multicore.MultiCore"
+		],
+		"client": [
+			"io.github.leanderk007.multicore.client.MultiCoreClient"
+		]
+	},
+	"accessWidener": "multi-core.classtweaker",
+	"mixins": [
+		"multi-core.mixins.json",
+		{
+			"config": "multi-core.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-lifecycle-events-v1": "*",
+		"fabric-resource-loader-v1": "*"
+	}
+}

@@ -1,0 +1,19 @@
+{
+	"multi-core.options.button": "CPU Cores...",
+	"multi-core.options.title": "CPU Core Settings",
+	"multi-core.options.mode": "Mode",
+	"multi-core.options.mode.auto": "Auto",
+	"multi-core.options.mode.auto.tooltip": "Chooses the number of cores while you play: as many as useful, and fewer while other programs need them. It stays between the two limits below.",
+	"multi-core.options.mode.manual": "Manual",
+	"multi-core.options.mode.manual.tooltip": "Always uses the number of cores that you choose below.",
+	"multi-core.options.mode.default": "Default",
+	"multi-core.options.mode.default.tooltip": "Like Minecraft without Multi-Core: no core limit and the original, slower world generation.\n\nA world that is already open should be opened again after switching to or from Default.",
+	"multi-core.options.cores": "CPU Cores",
+	"multi-core.options.cores.value": "%s of %s",
+	"multi-core.options.cores.all": "All (%s)",
+	"multi-core.options.cores.tooltip": "How many logical CPU cores Minecraft may use in Manual mode. A CPU with 8 cores and 16 threads counts as 16.\n\nApplies immediately. More cores mainly speed up world generation and chunk loading. Very low values make the game stutter.",
+	"multi-core.options.autoMin": "At Least",
+	"multi-core.options.autoMin.tooltip": "Auto never uses fewer cores than this, even if other programs are busy.",
+	"multi-core.options.autoMax": "At Most",
+	"multi-core.options.autoMax.tooltip": "Auto never uses more cores than this."
+}
