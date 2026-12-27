@@ -1,0 +1,56 @@
+# Copyright (c) 2026 Leander Kioutsoukis
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+#
+# SPDX-License-Identifier: MPL-2.0
+
+# Build output and test worlds. Only the finished jar belongs on this branch.
+.gradle/
+build/
+out/
+bin/
+run/
+*.class
+*.jar
+!/multi-core-*.jar
+
+# Logs, crash reports and recordings: they contain user names, folders and details of the computer
+logs/
+crash-reports/
+*.log
+hs_err_pid*
+replay_pid*
+*.jfr
+*.hprof
+
+# Passwords, keys and settings of one computer
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+secrets.*
+local.properties
+
+# Editors, tools and the operating system
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+.claude/
+CLAUDE.local.md
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Private notes
+private/
+*.private.*
